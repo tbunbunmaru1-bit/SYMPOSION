@@ -1,0 +1,113 @@
+app:
+  name: "SYMPOSION"
+  quality_level: "L1"
+  timezone: "Asia/Tokyo"
+  max_retries: 3
+  default_temperature: 0.8
+  joker_probability: 0.2
+
+runtime:
+  runs_per_day: 3
+
+providers:
+  openai:
+    api_base: "https://api.openai.com/v1"
+    models:
+      moderator: "gpt-4o-mini"
+      editor: "gpt-4o-mini"
+  groq:
+    api_base: "https://api.groq.com/openai/v1"
+    models:
+      bulk: "llama-3.3-70b-versatile"
+  tavily:
+    search_depth: "advanced"
+
+budgets:
+  per_run:
+    max_loops: 3
+    max_tavily_calls: 2        # 原則1回、足りないときだけ2回目
+    max_tokens_per_topic: 80000
+    alert_threshold: 0.8
+  per_agent:
+    max_output_tokens: 450     # コスパの芯（長文化させない）
+  moderator:
+    max_output_tokens: 1200    # State/Judgeは必要十分
+  editor:
+    max_output_tokens: 900     # Discord整形（当たり回は上げてもOK）
+
+skills:
+  evidence_skill:
+    enabled: true
+    search_provider: "tavily"
+    builder_provider: "openai"
+    builder_model: "gpt-4o-mini"
+    dedup: true
+    diversity: true
+    source_quality_ranker: true
+    strict_json: true
+
+  state_judge_skill:
+    enabled: true
+    provider: "openai"
+    model: "gpt-4o-mini"
+    dual_judge: true
+    partial_regeneration: true
+    uncertainty_budget:
+      enabled: true
+      threshold: 0.55
+    diminishing_returns_stop: true
+    stop_rules:
+      min_score: 7
+      open_questions_max: 2
+      min_tests: 3
+      conflicts_resolved_min: 0.6
+
+  router_skill:
+    enabled: true
+    routes:
+      ORACLE_EVIDENCE_BUILD:
+        provider: "openai"
+        model: "gpt-4o-mini"
+        temperature: 0.2
+        max_output_tokens: 1200
+
+      BULK_AGENT_TURN:
+        provider: "groq"
+        model: "llama-3.3-70b-versatile"
+        temperature: 0.7
+        max_output_tokens: 450
+
+      REDTEAM_TURN:
+        provider: "groq"
+        model: "llama-3.3-70b-versatile"
+        temperature: 0.5
+        max_output_tokens: 600
+
+      STRUCTURED_JSON:
+        provider: "openai"
+        model: "gpt-4o-mini"
+        temperature: 0.2
+        max_output_tokens: 1200
+
+      EDITING_FINAL:
+        provider: "openai"
+        model: "gpt-4o-mini"
+        temperature: 0.4
+        max_output_tokens: 900
+
+output:
+  discord:
+    enabled: true
+    max_chars_per_message: 1900
+    chunk_sleep_seconds: 1.0
+
+policy:
+  forbid_full_rerun: true
+  prefer_partial_regen: true
+  max_partial_regen_rounds: 2
+
+logging:
+  enabled: true
+  run_id: true
+  events_db: "data/events.sqlite"
+  log_json_artifacts: true

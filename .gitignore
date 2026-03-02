@@ -1,0 +1,15 @@
+# 環境・秘密情報
+.env
+.venv/
+*.pyc
+__pycache__/
+
+# データベース・ログ・生成ファイル（各マシンで生成されるもの）
+memory.db
+memory.json
+logs/
+portfolio.md
+soul_intake.md
+
+# macOS
+.DS_Store
